@@ -16,7 +16,6 @@
 
 package dev.patrickgold.florisboard.ime.catpet
 
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -493,61 +492,89 @@ internal fun DrawScope.drawKittenPaw(
     val dx = pawCenter.x - shoulderOffset.x
     val dy = pawCenter.y - shoulderOffset.y
     val dist = hypot(dx, dy)
+    val armAlpha = (0.96f - clampedReach * 0.10f).coerceIn(0.80f, 0.96f)
+    val pawAlpha = (0.98f - clampedReach * 0.10f).coerceIn(0.84f, 1f)
 
-    // Draw extending fuzzy arm when paw reaches downward onto the keys
-    if (clampedReach > 0.06f && dist > pawRadius * 0.45f) {
-        val armAlpha = (0.94f - clampedReach * 0.10f).coerceIn(0.78f, 0.96f)
+    // Draw extending fuzzy arm + seamlessly joined paw when reaching downward onto the keys
+    if (clampedReach > 0.06f && dist > pawRadius * 0.35f) {
         val angleDeg = atan2(dy, dx) * 180f / PI.toFloat() - 90f
-        val armW = pawRadius * 1.56f
+        val shoulderHalfW = pawRadius * 0.68f
+        val wristHalfW = pawRadius * 0.86f
+        val armPath = Path().apply {
+            moveTo(-shoulderHalfW, -pawRadius * 0.25f)
+            lineTo(-wristHalfW, dist)
+            cubicTo(
+                -wristHalfW * 1.15f, dist + pawRadius * 0.92f,
+                wristHalfW * 1.15f, dist + pawRadius * 0.92f,
+                wristHalfW, dist,
+            )
+            lineTo(shoulderHalfW, -pawRadius * 0.25f)
+            cubicTo(
+                shoulderHalfW * 0.8f, -pawRadius * 0.85f,
+                -shoulderHalfW * 0.8f, -pawRadius * 0.85f,
+                -shoulderHalfW, -pawRadius * 0.25f,
+            )
+            close()
+        }
 
         withTransform({
             translate(left = shoulderOffset.x, top = shoulderOffset.y)
             rotate(degrees = angleDeg, pivot = Offset.Zero)
         }) {
-            // Soft shadow beneath arm
-            drawRoundRect(
-                color = Color.Black.copy(alpha = 0.12f),
-                topLeft = Offset(-armW * 0.5f + strokeW, 0f),
-                size = Size(armW, dist + pawRadius * 0.5f),
-                cornerRadius = CornerRadius(armW * 0.5f, armW * 0.5f),
-            )
-            // Arm body
-            drawRoundRect(
-                color = palette.furPrimary.copy(alpha = armAlpha),
-                topLeft = Offset(-armW * 0.5f, -pawRadius * 0.35f),
-                size = Size(armW, dist + pawRadius * 0.85f),
-                cornerRadius = CornerRadius(armW * 0.5f, armW * 0.5f),
-            )
-            // Arm outline
-            drawRoundRect(
+            // Soft drop shadow beneath whole limb
+            withTransform({ translate(left = strokeW, top = strokeW * 1.2f) }) {
+                drawPath(path = armPath, color = Color.Black.copy(alpha = 0.14f))
+            }
+            // Unified fur fill (no wrist seam!)
+            drawPath(path = armPath, color = palette.furPrimary.copy(alpha = armAlpha))
+            // Optional light paw-tip fur (e.g. Tuxedo / Tabby white socks)
+            if (palette.pawTip != palette.furPrimary) {
+                drawOval(
+                    color = palette.pawTip.copy(alpha = pawAlpha),
+                    topLeft = Offset(-wristHalfW * 0.96f, dist - pawRadius * 0.55f),
+                    size = Size(wristHalfW * 1.92f, pawRadius * 1.25f),
+                )
+            }
+            // Crisp single outer outline around arm + paw
+            drawPath(
+                path = armPath,
                 color = palette.outline.copy(alpha = armAlpha),
-                topLeft = Offset(-armW * 0.5f, -pawRadius * 0.35f),
-                size = Size(armW, dist + pawRadius * 0.85f),
-                cornerRadius = CornerRadius(armW * 0.5f, armW * 0.5f),
-                style = Stroke(width = strokeW),
+                style = Stroke(width = strokeW, join = StrokeJoin.Round, cap = StrokeCap.Round),
             )
+            // Cute pink toe beans right at the paw tip
+            val beanAlpha = ((clampedReach - 0.18f) / 0.50f).coerceIn(0f, 0.94f)
+            if (beanAlpha > 0.02f) {
+                drawOval(
+                    color = palette.noseAndPads.copy(alpha = beanAlpha),
+                    topLeft = Offset(-pawRadius * 0.38f, dist - pawRadius * 0.22f),
+                    size = Size(pawRadius * 0.76f, pawRadius * 0.54f),
+                )
+                val beanPositions = listOf(
+                    Offset(-pawRadius * 0.44f, dist + pawRadius * 0.36f),
+                    Offset(0f, dist + pawRadius * 0.48f),
+                    Offset(pawRadius * 0.44f, dist + pawRadius * 0.36f),
+                )
+                for (bp in beanPositions) {
+                    drawCircle(
+                        color = palette.noseAndPads.copy(alpha = beanAlpha),
+                        radius = pawRadius * 0.18f,
+                        center = bp,
+                    )
+                }
+            }
         }
+        return
     }
 
-    // Chubby rounded paw pad tip
-    val pawAngleDeg = if (clampedReach > 0.06f && dist > 1f) {
-        (atan2(dy, dx) * 180f / PI.toFloat() - 90f) * clampedReach
-    } else {
-        0f
-    }
-    val pawAlpha = (0.98f - clampedReach * 0.12f).coerceIn(0.82f, 1f)
-
+    // Resting chubby paw gripping the top lip of the keyboard
     withTransform({
         translate(left = pawCenter.x, top = pawCenter.y)
-        rotate(degrees = pawAngleDeg, pivot = Offset.Zero)
     }) {
-        // Subtle paw shadow
         drawOval(
             color = Color.Black.copy(alpha = 0.15f),
             topLeft = Offset(-pawRadius * 1.04f, -pawRadius * 0.62f + strokeW * 1.2f),
             size = Size(pawRadius * 2.08f, pawRadius * 1.56f),
         )
-        // Main paw silhouette
         drawOval(
             color = palette.pawTip.copy(alpha = pawAlpha),
             topLeft = Offset(-pawRadius, -pawRadius * 0.78f),
@@ -559,39 +586,16 @@ internal fun DrawScope.drawKittenPaw(
             size = Size(pawRadius * 2f, pawRadius * 1.62f),
             style = Stroke(width = strokeW),
         )
-
-        if (clampedReach > 0.22f) {
-            // Show cute pink toe beans when batting a key!
-            val beanAlpha = ((clampedReach - 0.22f) / 0.55f).coerceIn(0f, 0.92f)
-            drawOval(
-                color = palette.noseAndPads.copy(alpha = beanAlpha),
-                topLeft = Offset(-pawRadius * 0.42f, -pawRadius * 0.08f),
-                size = Size(pawRadius * 0.84f, pawRadius * 0.60f),
+        // Little resting paw finger creases gripping the keyboard lip
+        val creaseW = (strokeW * 0.72f).coerceAtLeast(1.3f)
+        for (side in listOf(-1f, 1f)) {
+            drawLine(
+                color = palette.outline.copy(alpha = 0.75f),
+                start = Offset(side * pawRadius * 0.32f, pawRadius * 0.22f),
+                end = Offset(side * pawRadius * 0.36f, pawRadius * 0.74f),
+                strokeWidth = creaseW,
+                cap = StrokeCap.Round,
             )
-            val beanPositions = listOf(
-                Offset(-pawRadius * 0.48f, -pawRadius * 0.34f),
-                Offset(0f, -pawRadius * 0.46f),
-                Offset(pawRadius * 0.48f, -pawRadius * 0.34f),
-            )
-            for (bp in beanPositions) {
-                drawCircle(
-                    color = palette.noseAndPads.copy(alpha = beanAlpha),
-                    radius = pawRadius * 0.19f,
-                    center = bp,
-                )
-            }
-        } else {
-            // Little resting paw finger creases gripping the keyboard lip
-            val creaseW = (strokeW * 0.72f).coerceAtLeast(1.3f)
-            for (side in listOf(-1f, 1f)) {
-                drawLine(
-                    color = palette.outline.copy(alpha = 0.75f),
-                    start = Offset(side * pawRadius * 0.32f, pawRadius * 0.22f),
-                    end = Offset(side * pawRadius * 0.36f, pawRadius * 0.74f),
-                    strokeWidth = creaseW,
-                    cap = StrokeCap.Round,
-                )
-            }
         }
     }
 }

@@ -41,6 +41,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -54,6 +55,7 @@ import dev.patrickgold.florisboard.ime.keyboard3.interaction.InteractionKind
 import dev.patrickgold.florisboard.ime.keyboard3.interaction.LocalInteractionController
 import dev.patrickgold.florisboard.ime.window.LocalWindowController
 import dev.patrickgold.jetpref.datastore.model.collectAsState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -457,6 +459,11 @@ fun BoxScope.CatPetFrontOverlay() {
     val leftShoulder = Offset(catCenterX.value - unitPx * 0.78f, baselineY + unitPx * 0.08f)
     val rightShoulder = Offset(catCenterX.value + unitPx * 0.78f, baselineY + unitPx * 0.08f)
 
+    val isWindowShown by windowController.isWindowShown.collectAsState()
+    val pawScope = rememberCoroutineScope()
+    // Independent job slots (0 = left paw, 1 = right paw) so activating one paw never cancels the other's retraction
+    val pawJobs = remember { arrayOfNulls<Job>(2) }
+
     // Independent animatable states for Left and Right paws so rapid typing alternates smoothly
     val leftReach = remember { Animatable(0f) }
     val leftTargetX = remember { Animatable(leftShoulder.x) }
@@ -468,42 +475,62 @@ fun BoxScope.CatPetFrontOverlay() {
     val rightTargetY = remember { Animatable(rightShoulder.y) }
     val rightImpact = remember { Animatable(0f) }
 
-    LaunchedEffect(lastKeyTap?.seq, batKeysEnabled) {
-        if (!batKeysEnabled) return@LaunchedEffect
-        val tap = lastKeyTap ?: return@LaunchedEffect
-        if (tap.targetRootOffset == Offset.Zero) return@LaunchedEffect
-
-        val isLeft = tap.pawSide == CatPawSide.LEFT
+    fun triggerPawBat(
+        isLeft: Boolean,
+        targetX: Float,
+        targetY: Float,
+        holdMs: Long,
+        reachStiffness: Float,
+        impactStartAlpha: Float,
+    ) {
+        val slot = if (isLeft) 0 else 1
         val reachAnim = if (isLeft) leftReach else rightReach
         val targetXAnim = if (isLeft) leftTargetX else rightTargetX
         val targetYAnim = if (isLeft) leftTargetY else rightTargetY
         val impactAnim = if (isLeft) leftImpact else rightImpact
 
-        coroutineScope {
-            launch { targetXAnim.snapTo(tap.targetRootOffset.x) }
-            launch { targetYAnim.snapTo(tap.targetRootOffset.y) }
-            launch {
-                reachAnim.animateTo(
-                    targetValue = 1f,
-                    animationSpec = spring(
-                        dampingRatio = 0.62f,
-                        stiffness = 1400f,
-                    ),
-                )
-                delay(55)
-                reachAnim.animateTo(
-                    targetValue = 0f,
-                    animationSpec = spring(
-                        dampingRatio = 0.72f,
-                        stiffness = 460f,
-                    ),
-                )
-            }
-            launch {
-                impactAnim.snapTo(1f)
-                impactAnim.animateTo(0f, tween(210, easing = FastOutSlowInEasing))
+        pawJobs[slot]?.cancel()
+        pawJobs[slot] = pawScope.launch {
+            targetXAnim.snapTo(targetX)
+            targetYAnim.snapTo(targetY)
+            coroutineScope {
+                launch {
+                    reachAnim.animateTo(
+                        targetValue = 1f,
+                        animationSpec = spring(
+                            dampingRatio = 0.62f,
+                            stiffness = reachStiffness,
+                        ),
+                    )
+                    delay(holdMs)
+                    reachAnim.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.72f,
+                            stiffness = 460f,
+                        ),
+                    )
+                }
+                launch {
+                    impactAnim.snapTo(impactStartAlpha)
+                    impactAnim.animateTo(0f, tween(210, easing = FastOutSlowInEasing))
+                }
             }
         }
+    }
+
+    LaunchedEffect(lastKeyTap?.seq, batKeysEnabled) {
+        if (!batKeysEnabled) return@LaunchedEffect
+        val tap = lastKeyTap ?: return@LaunchedEffect
+        if (tap.targetRootOffset == Offset.Zero) return@LaunchedEffect
+        triggerPawBat(
+            isLeft = tap.pawSide == CatPawSide.LEFT,
+            targetX = tap.targetRootOffset.x,
+            targetY = tap.targetRootOffset.y,
+            holdMs = 55L,
+            reachStiffness = 1400f,
+            impactStartAlpha = 1f,
+        )
     }
 
     // Playful paw swat toward the yarn ball when user taps it!
@@ -511,23 +538,26 @@ fun BoxScope.CatPetFrontOverlay() {
         if (interaction.yarnBatSeq == 0L) return@LaunchedEffect
         val yarnPxX = windowBounds.left + windowBounds.width * interaction.yarnTargetNormalizedX
         val yarnPxY = baselineY - unitPx * 0.25f
-        val isLeft = yarnPxX < catCenterX.value
-        val reachAnim = if (isLeft) leftReach else rightReach
-        val targetXAnim = if (isLeft) leftTargetX else rightTargetX
-        val targetYAnim = if (isLeft) leftTargetY else rightTargetY
-        val impactAnim = if (isLeft) leftImpact else rightImpact
+        triggerPawBat(
+            isLeft = yarnPxX < catCenterX.value,
+            targetX = yarnPxX,
+            targetY = yarnPxY,
+            holdMs = 90L,
+            reachStiffness = 900f,
+            impactStartAlpha = 0.85f,
+        )
+    }
 
-        coroutineScope {
-            launch { targetXAnim.snapTo(yarnPxX) }
-            launch { targetYAnim.snapTo(yarnPxY) }
-            launch {
-                reachAnim.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 900f))
-                delay(90)
-                reachAnim.animateTo(0f, spring(dampingRatio = 0.68f, stiffness = 420f))
-            }
-            launch {
-                impactAnim.snapTo(0.85f)
-                impactAnim.animateTo(0f, tween(240))
+    // Always retract both paws cleanly when paw batting is disabled or the keyboard closes
+    LaunchedEffect(batKeysEnabled, isWindowShown) {
+        if (!batKeysEnabled || !isWindowShown) {
+            pawJobs[0]?.cancel()
+            pawJobs[1]?.cancel()
+            coroutineScope {
+                launch { leftReach.animateTo(0f, tween(140)) }
+                launch { rightReach.animateTo(0f, tween(140)) }
+                launch { leftImpact.snapTo(0f) }
+                launch { rightImpact.snapTo(0f) }
             }
         }
     }
