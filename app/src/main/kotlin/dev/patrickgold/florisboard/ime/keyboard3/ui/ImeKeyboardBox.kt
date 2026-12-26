@@ -35,13 +35,16 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastRoundToInt
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.ime.catpet.LocalCatPetController
 import dev.patrickgold.florisboard.ime.core.DisplayLanguageNamesIn
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
@@ -79,6 +82,7 @@ fun ImeKeyboardBox(
     val density = LocalDensity.current
     val imeController = LocalImeController.current
     val windowController = LocalWindowController.current
+    val catPetController = LocalCatPetController.current
 
     val imeState by imeController.activeState.collectAsState()
     val model by remember { derivedStateOf { imeState.model } }
@@ -167,6 +171,9 @@ fun ImeKeyboardBox(
                     )
                     val placeable = measurable.measure(effConstraints)
                     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                }
+                .onGloballyPositioned { coords ->
+                    catPetController?.updateKeyboardBoundsInRoot(coords.boundsInRoot())
                 }
                 .trackPointerInput(pointerTracker, model)
                 .drawWithContent {

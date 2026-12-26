@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.settings.theme.DisplayKbdAfterDialogs
 import dev.patrickgold.florisboard.app.settings.theme.SnyggLevel
+import dev.patrickgold.florisboard.ime.catpet.CatCoatStyle
 import dev.patrickgold.florisboard.ime.clipboard.ClipboardSyncBehavior
 import dev.patrickgold.florisboard.ime.core.DisplayLanguageNamesIn
 import dev.patrickgold.florisboard.ime.keyboard3.touch.ShiftKeyBehavior
@@ -657,6 +658,30 @@ private val ENUM_DISPLAY_ENTRIES = mapOf<Pair<KClass<*>, String>, @Composable ()
             entry(
                 key = PreferredThemeMode.FOLLOW_TIME,
                 label = stringRes(R.string.enum__theme_mode__follow_time),
+            )
+        }
+    },
+    CatCoatStyle::class to DEFAULT to {
+        listPrefEntries {
+            entry(
+                key = CatCoatStyle.SOOT,
+                label = stringRes(R.string.enum__cat_coat_style__soot),
+            )
+            entry(
+                key = CatCoatStyle.MOCHI,
+                label = stringRes(R.string.enum__cat_coat_style__mochi),
+            )
+            entry(
+                key = CatCoatStyle.TABBY,
+                label = stringRes(R.string.enum__cat_coat_style__tabby),
+            )
+            entry(
+                key = CatCoatStyle.TUXEDO,
+                label = stringRes(R.string.enum__cat_coat_style__tuxedo),
+            )
+            entry(
+                key = CatCoatStyle.CALICO,
+                label = stringRes(R.string.enum__cat_coat_style__calico),
             )
         }
     },

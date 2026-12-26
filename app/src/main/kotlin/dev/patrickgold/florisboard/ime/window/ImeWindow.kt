@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.roundToIntRect
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.devtools.DevtoolsOverlay
 import dev.patrickgold.florisboard.ime.ImeUiMode
+import dev.patrickgold.florisboard.ime.catpet.CatPetBackOverlay
+import dev.patrickgold.florisboard.ime.catpet.CatPetFrontOverlay
 import dev.patrickgold.florisboard.ime.clipboard.ClipboardInputLayout
 import dev.patrickgold.florisboard.ime.keyboard.ProvideKeyboardRowBaseHeight
 import dev.patrickgold.florisboard.ime.keyboard3.LocalImeController
@@ -123,7 +125,9 @@ fun ImeRootWindow() {
             },
     ) {
         DevtoolsOverlay()
+        CatPetBackOverlay()
         ImeWindow()
+        CatPetFrontOverlay()
         BottomSheetWindow()
         ImeSystemUi()
     }

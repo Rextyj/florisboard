@@ -453,6 +453,21 @@
     <string name="pref__keyboard__multi_tap_timeout__label" comment="Preference title">Multi tap timeout</string>
     <string name="pref__keyboard__group_flicks__label" comment="Preference group title">Flicks</string>
 
+    <string name="pref__cat_pet__group_label" comment="Preference group title">Keyboard kitten</string>
+    <string name="pref__cat_pet__enabled__label" comment="Preference title">Enable keyboard kitten</string>
+    <string name="pref__cat_pet__enabled__summary" comment="Preference summary">Show a peeking kitten above the keyboard that bats keys as you type</string>
+    <string name="pref__cat_pet__coat_style__label" comment="Preference title">Kitten coat</string>
+    <string name="pref__cat_pet__bat_keys__label" comment="Preference title">Bat pressed keys</string>
+    <string name="pref__cat_pet__bat_keys__summary" comment="Preference summary">Let the kitten reach down and paw whichever key you press</string>
+    <string name="pref__cat_pet__show_yarn_toy__label" comment="Preference title">Yarn ball toy</string>
+    <string name="pref__cat_pet__show_yarn_toy__summary" comment="Preference summary">Show a tappable yarn ball beside the kitten (pull down on kitten to toggle)</string>
+    <string name="pref__cat_pet__size_percent__label" comment="Preference title">Kitten size</string>
+    <string name="enum__cat_coat_style__soot" comment="Enum display name for black kitten coat">Soot (Black)</string>
+    <string name="enum__cat_coat_style__mochi" comment="Enum display name for cream white kitten coat">Mochi (Cream)</string>
+    <string name="enum__cat_coat_style__tabby" comment="Enum display name for ginger tabby kitten coat">Marmalade (Tabby)</string>
+    <string name="enum__cat_coat_style__tuxedo" comment="Enum display name for tuxedo kitten coat">Tuxedo</string>
+    <string name="enum__cat_coat_style__calico" comment="Enum display name for calico kitten coat">Calico</string>
+
     <string name="settings__fn_key__title" comment="Title of Fn key screen">Fn key and actions</string>
     <string name="settings__fn_key__summary" comment="Summary of Fn key screen (shown in Keyboard screen)">Configure Fn key and its associated actions</string>
     <string name="settings__fn_key__spotlight_text" comment="Spotlight text of Fn key screen (shown at the top of the Fn key screen)">Show a universal Fn key across all keyboard layouts that support it. Typically, the Fn key is left to the space bar, but the exact position may vary.</string>

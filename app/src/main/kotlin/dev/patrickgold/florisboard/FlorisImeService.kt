@@ -263,6 +263,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     private val subtypeManager by subtypeManager()
 
     val windowController = ImeWindowController(prefs, lifecycleScope)
+    val catPetController = dev.patrickgold.florisboard.ime.catpet.CatPetController()
 
     private val systemLocalesFlow = MutableStateFlow(LocaleList())
     var resourcesContext by mutableStateOf(this as Context)

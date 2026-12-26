@@ -37,6 +37,8 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastFold
 import androidx.compose.ui.util.fastForEach
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.ime.catpet.CatPetController
+import dev.patrickgold.florisboard.ime.catpet.LocalCatPetController
 import dev.patrickgold.florisboard.ime.keyboard3.ImeController
 import dev.patrickgold.florisboard.ime.keyboard3.LocalImeController
 import dev.patrickgold.florisboard.ime.keyboard3.touch.InputShiftState
@@ -114,6 +116,7 @@ class PointerTracker(
     val interactionController: InteractionController,
     val showSimplePopups: Boolean,
     val peekDistanceSqMin: Float,
+    val catPetController: CatPetController? = null,
 ) {
     private val mutationGuard = Mutex()
 
@@ -147,6 +150,10 @@ class PointerTracker(
 
         val downLayerId = imeController.snapshotState().touchLayerId
         val downKey = touchKeyboard.findKey(downLayerId, down.position.normalized(size)) ?: return
+        catPetController?.onKeyDown(
+            normalizedX = downKey.bounds.center.x,
+            normalizedY = downKey.bounds.center.y,
+        )
 
         val timingOptions = interactionController.activeTimingOptions.value
         val keyRepeatTimeout = timingOptions.getKeyRepeatTimeout(downKey.attrs.output)
@@ -444,13 +451,21 @@ fun rememberPointerTracker(
     val density = LocalDensity.current
     val imeController = LocalImeController.current
     val interactionController = LocalInteractionController.current
+    val catPetController = LocalCatPetController.current
 
     val showSimplePopups by prefs.keyboard.popupEnabled.collectAsState()
     // TODO make configurable
     val peekDistanceSqMin = with(density) { 30.dp.toPx().pow(2) }
 
-    val pointerTracker = remember(touchKeyboard, showSimplePopups) {
-        PointerTracker(touchKeyboard, imeController, interactionController, showSimplePopups, peekDistanceSqMin)
+    val pointerTracker = remember(touchKeyboard, showSimplePopups, catPetController) {
+        PointerTracker(
+            touchKeyboard = touchKeyboard,
+            imeController = imeController,
+            interactionController = interactionController,
+            showSimplePopups = showSimplePopups,
+            peekDistanceSqMin = peekDistanceSqMin,
+            catPetController = catPetController,
+        )
     }
 
     return pointerTracker

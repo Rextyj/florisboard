@@ -17,7 +17,9 @@
 package dev.patrickgold.florisboard.ime.window
 
 import android.content.res.Configuration
+import android.graphics.Region
 import android.inputmethodservice.InputMethodService
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
@@ -81,6 +83,13 @@ class ImeWindowController(
      * @see ImeWindow
      */
     val activeWindowInsets: StateFlow<ImeInsets.Window?>
+        field = MutableStateFlow(null)
+
+    /**
+     * Optional extra touchable area in root pixel coordinates (e.g. peeking keyboard kitten and its toy)
+     * that is unioned with [activeWindowInsets] in [onComputeInsets].
+     */
+    val activeExtraTouchableBounds: StateFlow<IntRect?>
         field = MutableStateFlow(null)
 
     /**
@@ -161,6 +170,13 @@ class ImeWindowController(
     }
 
     /**
+     * Updates optional extra touchable bounds in root pixel coordinates (e.g. peeking kitten head/toy).
+     */
+    fun updateExtraTouchableBounds(newBounds: IntRect?) {
+        activeExtraTouchableBounds.value = newBounds
+    }
+
+    /**
      * Updates the window config in the preferences. It will only update the window config for the type guess of
      * the active root insets, and will keep other window configs intact.
      *
@@ -238,6 +254,17 @@ class ImeWindowController(
                     windowBounds.right,
                     windowBounds.bottom,
                 )
+                activeExtraTouchableBounds.value?.let { extra ->
+                    if (!extra.isEmpty) {
+                        outInsets.touchableRegion.op(
+                            extra.left,
+                            extra.top,
+                            extra.right,
+                            extra.bottom,
+                            Region.Op.UNION,
+                        )
+                    }
+                }
             }
         }
         outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION

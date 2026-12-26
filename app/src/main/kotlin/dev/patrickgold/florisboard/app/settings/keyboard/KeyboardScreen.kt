@@ -49,6 +49,7 @@ import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.app.components.ScrollableScreenColumn
 import dev.patrickgold.florisboard.app.components.SegmentedListColumn
 import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
+import dev.patrickgold.florisboard.ime.catpet.CatCoatStyle
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.keyboard3.hint.FlickKeyHintPlacement
 import dev.patrickgold.florisboard.ime.keyboard3.hint.LongPressKeyHintPlacement
@@ -87,6 +88,47 @@ fun KeyboardScreen() {
         previewFieldVisible = true,
     ) { contentPadding ->
         ScrollableScreenColumn(contentPadding) {
+            SegmentedListColumn(title = stringRes(R.string.pref__cat_pet__group_label)) {
+                val count = 5
+                SwitchPreference(
+                    prefs.catPet.enabled,
+                    shapes = ListItemDefaults.segmentedShapes(0, count),
+                    title = stringRes(R.string.pref__cat_pet__enabled__label),
+                    summary = stringRes(R.string.pref__cat_pet__enabled__summary),
+                )
+                ListPreference(
+                    prefs.catPet.coatStyle,
+                    shapes = ListItemDefaults.segmentedShapes(1, count),
+                    title = stringRes(R.string.pref__cat_pet__coat_style__label),
+                    entries = enumDisplayEntriesOf(CatCoatStyle::class),
+                    enabledIf = { prefs.catPet.enabled isEqualTo true },
+                )
+                SwitchPreference(
+                    prefs.catPet.batKeys,
+                    shapes = ListItemDefaults.segmentedShapes(2, count),
+                    title = stringRes(R.string.pref__cat_pet__bat_keys__label),
+                    summary = stringRes(R.string.pref__cat_pet__bat_keys__summary),
+                    enabledIf = { prefs.catPet.enabled isEqualTo true },
+                )
+                SwitchPreference(
+                    prefs.catPet.showYarnToy,
+                    shapes = ListItemDefaults.segmentedShapes(3, count),
+                    title = stringRes(R.string.pref__cat_pet__show_yarn_toy__label),
+                    summary = stringRes(R.string.pref__cat_pet__show_yarn_toy__summary),
+                    enabledIf = { prefs.catPet.enabled isEqualTo true },
+                )
+                DialogSliderPreference(
+                    prefs.catPet.sizePercent,
+                    shapes = ListItemDefaults.segmentedShapes(4, count),
+                    title = stringRes(R.string.pref__cat_pet__size_percent__label),
+                    valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
+                    min = 70,
+                    max = 140,
+                    stepIncrement = 5,
+                    enabledIf = { prefs.catPet.enabled isEqualTo true },
+                )
+            }
+
             SegmentedListColumn {
                 val count = 7
                 SwitchPreference(

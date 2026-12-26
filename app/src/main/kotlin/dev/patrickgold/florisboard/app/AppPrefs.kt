@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import dev.patrickgold.florisboard.app.settings.theme.ColorPreferenceSerializer
 import dev.patrickgold.florisboard.app.settings.theme.DisplayKbdAfterDialogs
 import dev.patrickgold.florisboard.app.settings.theme.SnyggLevel
+import dev.patrickgold.florisboard.ime.catpet.CatCoatStyle
 import dev.patrickgold.florisboard.ime.clipboard.CLIPBOARD_HISTORY_NUM_GRID_COLUMNS_AUTO
 import dev.patrickgold.florisboard.ime.clipboard.ClipboardSyncBehavior
 import dev.patrickgold.florisboard.ime.core.DisplayLanguageNamesIn
@@ -68,6 +69,30 @@ val FlorisPreferenceStore = jetprefDataStoreOf(FlorisPreferenceModel::class)
 abstract class FlorisPreferenceModel : PreferenceModel() {
     companion object {
         const val NAME = "florisboard-app-prefs"
+    }
+
+    val catPet = CatPet()
+    inner class CatPet {
+        val enabled = boolean(
+            key = "cat_pet__enabled",
+            default = true,
+        )
+        val coatStyle = enum(
+            key = "cat_pet__coat_style",
+            default = CatCoatStyle.SOOT,
+        )
+        val batKeys = boolean(
+            key = "cat_pet__bat_keys",
+            default = true,
+        )
+        val showYarnToy = boolean(
+            key = "cat_pet__show_yarn_toy",
+            default = true,
+        )
+        val sizePercent = int(
+            key = "cat_pet__size_percent",
+            default = 100,
+        )
     }
 
     val clipboard = Clipboard()
